@@ -105,7 +105,12 @@
     const msg = String((err && (err.stack || err.message)) || err);
     if (box) {
       box.innerHTML = '<div class="card"><h2>页面启动失败</h2><p class="hint">'
-        + escapeHtml(msg) + '</p><p class="hint">把这段信息发给我就能定位。</p></div>';
+        + escapeHtml(msg) + '</p>'
+        + '<p class="hint">最常见的原因：题库服务没在跑。双击 <b>启动题库.cmd</b>，'
+        + '那个黑窗口不能关；然后刷新这一页（电脑用 http://localhost:8765）。</p>'
+        + '<p class="hint">如果在手机上打不开，看设置页里「手机地址」那一行，'
+        + '或者改用离线单文件 quiz-offline.html。</p>'
+        + '<p class="hint">还不对就把上面这段信息发给我。</p></div>';
       box.classList.add('active');
     }
     const bar = document.querySelector('#tabbar');

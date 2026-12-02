@@ -127,6 +127,27 @@ for (const f of mods) {
 }
 ok(`拆分的 ${mods.length} 个文件没有漏取依赖`, undef.length === 0, undef.join('; '));
 
+/* ---------- 2.1 Service Worker 的预缓存清单 ----------
+ * 这份清单是手写的，拆文件/改文件名时最容易忘记同步（./app.js 就这么留了好久）。
+ * 离线时清单里的文件缺一个，页面就会变成没样式没脚本的残页，而且很难查。
+ */
+const swCode = fs.readFileSync(path.join(ROOT, 'public/sw.js'), 'utf8');
+const coreSrc = (swCode.match(/const CORE = \[([\s\S]*?)\]/) || [, ''])[1];
+const coreList = [...coreSrc.matchAll(/'\.\/([^']*)'/g)].map((m) => m[1]);
+const missingCore = coreList.filter((rel) => rel && !fs.existsSync(path.join(ROOT, 'public', rel)));
+ok('sw.js 预缓存清单里的文件都存在（' + coreList.length + ' 项）', coreList.length > 0 && missingCore.length === 0,
+   '缺：' + missingCore.join(', '));
+
+const htmlScripts = [...fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8')
+  .matchAll(/<script src="\.\/([^"]+\.js)"/g)].map((m) => m[1]);
+const notPrecached = htmlScripts.filter((s) => !coreList.includes(s));
+ok('sw.js 预缓存覆盖了 index.html 里全部 ' + htmlScripts.length + ' 个脚本', notPrecached.length === 0,
+   '没进清单：' + notPrecached.join(', '));
+
+ok('sw.js 的缓存键忽略 ?v= 版本号', /cacheKey/.test(swCode) &&
+   /new URL\(req\.url\)/.test(swCode) && /u\.origin \+ u\.pathname/.test(swCode),
+   '改了缓存键的写法要同步改这条断言');
+
 /* ---------- 3. srs.js 逻辑 ---------- */
 console.log('\n[3] 间隔重复逻辑');
 const srsCode = fs.readFileSync(path.join(ROOT, 'public/srs.js'), 'utf8');
