@@ -148,6 +148,19 @@ ok('sw.js 的缓存键忽略 ?v= 版本号', /cacheKey/.test(swCode) &&
    /new URL\(req\.url\)/.test(swCode) && /u\.origin \+ u\.pathname/.test(swCode),
    '改了缓存键的写法要同步改这条断言');
 
+/* ---------- 2.2 批处理文件必须是 CRLF ----------
+ * cmd.exe 只按 CRLF 解析 .cmd/.bat。写成 LF 的话行会被切错：
+ * set "NODE_EXE=node" 变成 "NODE_EXE=node"、巨大的 node 路径被拆成 E_EXE，
+ * 连 pause 都会被吃掉，于是双击窗口一闪就关，什么提示都看不到。
+ */
+const batchFiles = fs.readdirSync(ROOT).filter((f) => /\.(cmd|bat)$/i.test(f));
+const badEol = batchFiles.filter((f) => {
+  const lines = fs.readFileSync(path.join(ROOT, f), 'utf8').split('\n');
+  return lines.slice(0, -1).some((l) => !l.endsWith('\r'));
+});
+ok('.cmd/.bat 用 CRLF 换行（' + batchFiles.length + ' 个）', batchFiles.length > 0 && badEol.length === 0,
+   '这些是 LF 换行，双击会一闪就关：' + badEol.join(', '));
+
 /* ---------- 3. srs.js 逻辑 ---------- */
 console.log('\n[3] 间隔重复逻辑');
 const srsCode = fs.readFileSync(path.join(ROOT, 'public/srs.js'), 'utf8');
