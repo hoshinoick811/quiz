@@ -237,5 +237,24 @@
 <script src="./js/quiz.js"></script>
 <script src="./js/views.js"></script>
 <script src="./js/app.js"></script>
+<script>
+  /* 兜底：外部脚本没加载出来时，别留一个没样式、全是 0 的空壳让人猜。
+     最容易出现这种情况的是浏览器里残留的旧 Service Worker 缓存（返回空响应）。
+     window.Q 由 core.js 建出来，所以「2.5 秒后还没有 Q」就等于脚本没跑起来。 */
+  setTimeout(function () {
+    if (window.Q || !document.body) return;
+    var box = document.createElement('div');
+    box.style.cssText = 'padding:24px;line-height:1.8;font-size:15px;' +
+      'color:#e6e7eb;background:#0f1115;min-height:100vh';
+    box.innerHTML =
+      '<h2 style="margin:0 0 14px;font-size:19px">资源没加载出来</h2>' +
+      '<p style="color:#9aa0aa">页面脚本或样式是空的，通常是浏览器里残留的旧缓存。</p>' +
+      '<p>1. 按 F12 → Application（应用） → Storage → <b>Clear site data</b>，然后刷新</p>' +
+      '<p>2. 确认题库服务在跑：双击 <b>启动题库.cmd</b>，那个黑窗口别关</p>' +
+      '<p style="color:#9aa0aa">电脑地址 http://localhost:8765；手机上打不开就用离线单文件 quiz-offline.html</p>';
+    document.body.textContent = '';
+    document.body.appendChild(box);
+  }, 2500);
+</script>
 </body>
 </html>
